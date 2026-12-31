@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import AdminGate from "@/components/admin/AdminGate";
 import DipTitle from "@/components/DipTitle";
 import SiteHeader from "@/components/SiteHeader";
+import { batch } from "@/content/batch";
 import { recipes as starters } from "@/content/seed";
-import { getCategories } from "@/lib/recipes";
+import { getCategories, getRecipes } from "@/lib/recipes";
 
 export const metadata: Metadata = {
   title: "Add a recipe",
@@ -11,7 +12,8 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminPage() {
-  const categories = await getCategories();
+  const [categories, recipes] = await Promise.all([getCategories(), getRecipes()]);
+  const live = new Set(recipes.map((recipe) => recipe.slug));
 
   return (
     <>
@@ -22,6 +24,7 @@ export default async function AdminPage() {
         </header>
         <AdminGate
           categories={categories.map(({ slug, name }) => ({ slug, name }))}
+          batch={batch.filter((recipe) => !live.has(recipe.slug))}
           starterSlugs={starters.map((recipe) => recipe.slug)}
         />
       </main>

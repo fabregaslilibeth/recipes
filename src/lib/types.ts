@@ -24,6 +24,9 @@ export type Plate = {
   alt: string;
 };
 
+/** A name that links to a page. */
+export type Credit = { name: string; url: string };
+
 export type RecipeStep = {
   text: string;
   note?: string;
@@ -40,6 +43,10 @@ export type Recipe = {
   intro: string;
   image: string;
   imageAlt: string;
+  /** Photographer and licence, for photos that must be credited. */
+  imageCredit?: Credit;
+  /** Where the recipe was adapted from. */
+  source?: Credit;
   prepMinutes: number;
   cookMinutes: number;
   /** "4" for portions, or a yield such as "18 cookies". */

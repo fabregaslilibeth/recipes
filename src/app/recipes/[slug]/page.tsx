@@ -97,12 +97,30 @@ async function RecipeContent({ params }: Pick<Props, "params">) {
       </header>
 
       <div className="recipe-grid mx-auto max-w-[96rem] px-[var(--gutter)]">
-        <div className="relative aspect-[4/5] overflow-hidden rounded-[10px] bg-cream [grid-area:hero]">
-          <Photo src={recipe.image} alt={recipe.imageAlt} sizes="(min-width: 56rem) 62vw, 92vw" preload />
+        <div className="[grid-area:hero]">
+          <div className="relative aspect-[4/5] overflow-hidden rounded-[10px] bg-cream">
+            <Photo src={recipe.image} alt={recipe.imageAlt} sizes="(min-width: 56rem) 62vw, 92vw" preload />
+          </div>
+          {recipe.imageCredit ? (
+            <p className="mt-2 text-sm text-muted">
+              Photo:{" "}
+              <a href={recipe.imageCredit.url} className="underline underline-offset-4 hover:text-accent">
+                {recipe.imageCredit.name}
+              </a>
+            </p>
+          ) : null}
         </div>
 
         <aside className="[grid-area:side]">
           {recipe.intro ? <p className="text-[1.15rem] leading-relaxed">{recipe.intro}</p> : null}
+          {recipe.source ? (
+            <p className="mt-3 text-sm text-muted">
+              Adapted from{" "}
+              <a href={recipe.source.url} className="underline underline-offset-4 hover:text-accent">
+                {recipe.source.name}
+              </a>
+            </p>
+          ) : null}
           {categoryName ? (
             <Link
               href={`/recipes?category=${recipe.category}`}

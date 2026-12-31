@@ -27,6 +27,7 @@ Node 24 is expected (the tests and the seed script import `.ts` files directly).
 | `src/app/admin/page.tsx` | Add a recipe (sign-in needed); the form is in `src/components/admin/` |
 | `src/lib/recipe-draft.ts` | Checks the admin form and turns it into a recipe |
 | `src/lib/admin.ts` | Google sign-in and saving, used by `/admin` only |
+| `src/content/batch.ts` | Prepared recipes; `/admin` lists the ones not on the site yet and saves them in one click |
 | `src/lib/normalize.ts` | Cleans up Firestore documents before they reach a page |
 | `src/content/seed.ts` | Five categories and ten recipes |
 | `src/app/globals.css` | Colour tokens, fonts and the layout rules for the panels, mosaic and recipe grid |
@@ -38,7 +39,7 @@ Config is read from `.env.local` (`NEXT_PUBLIC_FIREBASE_*`). The project is `cat
 | Collection | Document id | Fields |
 |---|---|---|
 | `recipeCategories` | slug | `name`, `titleLines` (1 or 2 short strings), `blurb`, `image`, `imageAlt`, `accentImage`, `accentAlt`, `order` |
-| `recipes` | slug | `title`, `category` (a category slug), `intro`, `image`, `imageAlt`, `prepMinutes`, `cookMinutes`, `serves`, `ingredients` (strings), `steps` (`text`, optional `note`, `image`, `imageAlt`), `publishedAt` (ISO date) |
+| `recipes` | slug | `title`, `category` (a category slug), `intro`, `image`, `imageAlt`, `prepMinutes`, `cookMinutes`, `serves`, optional `imageCredit` and `source` (`name`, `url`), `ingredients` (strings), `steps` (`text`, optional `note`, `image`, `imageAlt`), `publishedAt` (ISO date) |
 | `recipeSubscribers` | auto | `email`, `source`, `createdAt` |
 
 Pages read `recipes` and `recipeCategories` on the server and cache the result for about a minute. Stored recipes show together with the starters in `src/content/seed.ts`; a stored recipe replaces the starter with the same slug. If a read is refused or fails, the page uses the starters alone, so the site never shows an error because of Firestore. Categories come from Firestore once any are stored, otherwise from the seed. A document without a title, ingredients or steps is skipped.

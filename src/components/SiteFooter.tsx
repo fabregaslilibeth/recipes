@@ -54,7 +54,7 @@ export default async function SiteFooter() {
         <div className="lg:col-span-2">
           <p className="label text-sun">About</p>
           <p className="mt-4 text-paper/70">
-            A portfolio concept. The recipes are original and the photos are from Unsplash.
+            A portfolio concept. Adapted recipes and credited photos link to their source; other photos are from Unsplash.
           </p>
         </div>
       </div>

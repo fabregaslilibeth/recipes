@@ -1,4 +1,4 @@
-import type { Category, Plate, Recipe, RecipeStep } from "./types";
+import type { Category, Credit, Plate, Recipe, RecipeStep } from "./types";
 
 /**
  * Firestore documents are edited by hand in the console, so nothing about
@@ -55,6 +55,14 @@ function toPlate(value: unknown, fallbackAlt: string): Plate | null {
   return { src, alt: text(raw.alt) || fallbackAlt };
 }
 
+function toCredit(value: unknown): Credit | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as Raw;
+  const name = text(raw.name);
+  const url = text(raw.url);
+  return name && url.startsWith("https://") ? { name, url } : null;
+}
+
 export function toCategory(slug: string, raw: Raw): Category | null {
   const name = text(raw.name);
   if (!slug || !name) return null;
@@ -92,6 +100,9 @@ export function toRecipe(slug: string, raw: Raw): Recipe | null {
 
   if (!slug || !title || ingredients.length === 0 || steps.length === 0) return null;
 
+  const imageCredit = toCredit(raw.imageCredit);
+  const source = toCredit(raw.source);
+
   return {
     slug,
     title,
@@ -99,6 +110,8 @@ export function toRecipe(slug: string, raw: Raw): Recipe | null {
     intro: text(raw.intro),
     image: text(raw.image),
     imageAlt: text(raw.imageAlt, title),
+    ...(imageCredit && { imageCredit }),
+    ...(source && { source }),
     prepMinutes: count(raw.prepMinutes),
     cookMinutes: count(raw.cookMinutes),
     serves: typeof raw.serves === "number" ? String(raw.serves) : text(raw.serves),

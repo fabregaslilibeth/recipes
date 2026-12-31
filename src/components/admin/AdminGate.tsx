@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { canAddRecipes, errorCode, signIn, signOutUser, watchUser, type User } from "@/lib/admin";
+import type { BatchRecipe } from "@/content/batch";
+import BatchPanel from "./BatchPanel";
 import RecipeForm from "./RecipeForm";
 
 type Access = "checking" | "signed-out" | "allowed" | "refused" | "failed";
 
-type Props = { categories: { slug: string; name: string }[]; starterSlugs: string[] };
+type Props = { categories: { slug: string; name: string }[]; starterSlugs: string[]; batch: BatchRecipe[] };
 
 const SIGN_IN_ERRORS: Record<string, string> = {
   "auth/popup-closed-by-user": "",
@@ -18,7 +20,7 @@ const SIGN_IN_ERRORS: Record<string, string> = {
 };
 
 /** Shows the form only to an account the Firestore rules let save. */
-export default function AdminGate({ categories, starterSlugs }: Props) {
+export default function AdminGate({ categories, starterSlugs, batch }: Props) {
   const [user, setUser] = useState<User | null>(null);
   const [access, setAccess] = useState<Access>("checking");
   const [error, setError] = useState("");
@@ -65,6 +67,7 @@ export default function AdminGate({ categories, starterSlugs }: Props) {
             Sign out
           </button>
         </div>
+        <BatchPanel recipes={batch} />
         <RecipeForm categories={categories} starterSlugs={starterSlugs} />
       </>
     );
