@@ -18,3 +18,9 @@ export function relatedRecipes<T extends { slug: string; category: string }>(
   const rest = others.filter((recipe) => recipe.category !== current.category);
   return [...same, ...rest].slice(0, limit);
 }
+
+/** Stored recipes plus the starters; a stored recipe replaces the starter with its slug. */
+export function withStarters<T extends { slug: string }>(stored: T[], starters: T[]): T[] {
+  const taken = new Set(stored.map((item) => item.slug));
+  return [...stored, ...starters.filter((item) => !taken.has(item.slug))];
+}

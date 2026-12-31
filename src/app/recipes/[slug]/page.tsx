@@ -127,8 +127,8 @@ async function RecipeContent({ params }: Pick<Props, "params">) {
             </dl>
 
             <ul className="mt-6 space-y-2.5 text-[0.95rem]">
-              {recipe.ingredients.map((ingredient) => (
-                <li key={ingredient} className="flex gap-3">
+              {recipe.ingredients.map((ingredient, index) => (
+                <li key={index} className="flex gap-3">
                   <span aria-hidden="true" className="mt-[0.55em] size-1.5 shrink-0 rounded-full bg-accent" />
                   {ingredient}
                 </li>

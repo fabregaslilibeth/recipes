@@ -1,9 +1,9 @@
-import { getApp, getApps, initializeApp } from "firebase/app";
+import { getApp, getApps, initializeApp, type FirebaseApp } from "firebase/app";
 import { getFirestore, setLogLevel, type Firestore } from "firebase/firestore/lite";
 
 /**
  * Firestore Lite talks plain HTTPS with no open stream, which suits server
- * rendering and the one write the browser makes (the newsletter form).
+ * rendering and the few writes the browser makes (newsletter form, /admin).
  */
 const config = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -23,12 +23,18 @@ const configured = Boolean(config.apiKey && config.projectId);
 setLogLevel("error");
 
 /** Null when `.env.local` is missing, so the site still runs from the seed. */
-export const db: Firestore | null = configured
-  ? getFirestore(getApps().length > 0 ? getApp() : initializeApp(config))
+export const app: FirebaseApp | null = configured
+  ? getApps().length > 0
+    ? getApp()
+    : initializeApp(config)
   : null;
+
+export const db: Firestore | null = app ? getFirestore(app) : null;
 
 export const COLLECTIONS = {
   recipes: "recipes",
   categories: "recipeCategories",
   subscribers: "recipeSubscribers",
+  /** Holds nothing; the rules on it tell /admin who may add recipes. */
+  admin: "recipeAdmin",
 } as const;

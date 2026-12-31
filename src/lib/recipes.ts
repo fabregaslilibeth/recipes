@@ -3,6 +3,7 @@ import { cacheLife } from "next/cache";
 import { categories as seedCategories, recipes as seedRecipes } from "@/content/seed";
 import { COLLECTIONS, db } from "./firebase";
 import { toCategory, toRecipe } from "./normalize";
+import { withStarters } from "./select";
 import { withTimeout } from "./timeout";
 import type { Category, Recipe } from "./types";
 
@@ -38,14 +39,13 @@ export async function getCategories(): Promise<Category[]> {
   return [...categories].sort((a, b) => a.order - b.order);
 }
 
-/** All recipes, newest first. */
+/** Stored recipes and the starters together, newest first. */
 export async function getRecipes(): Promise<Recipe[]> {
   "use cache";
   cacheLife("minutes");
 
   const stored = await readAll(COLLECTIONS.recipes, toRecipe);
-  const recipes = stored.length > 0 ? stored : seedRecipes;
-  return [...recipes].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+  return withStarters(stored, seedRecipes).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
 }
 
 export async function getRecipe(slug: string): Promise<Recipe | null> {

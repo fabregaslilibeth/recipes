@@ -24,13 +24,16 @@ Node 24 is expected (the tests and the seed script import `.ts` files directly).
 | `src/components/home/` | The three landing sections and the sign-up form |
 | `src/components/DipTitle.tsx` | The big title whose letters sink in the middle |
 | `src/lib/recipes.ts` | Cached Firestore reads, with the seed fallback |
+| `src/app/admin/page.tsx` | Add a recipe (sign-in needed); the form is in `src/components/admin/` |
+| `src/lib/recipe-draft.ts` | Checks the admin form and turns it into a recipe |
+| `src/lib/admin.ts` | Google sign-in and saving, used by `/admin` only |
 | `src/lib/normalize.ts` | Cleans up Firestore documents before they reach a page |
 | `src/content/seed.ts` | Five categories and ten recipes |
 | `src/app/globals.css` | Colour tokens, fonts and the layout rules for the panels, mosaic and recipe grid |
 
 ## Firebase
 
-Config is read from `.env.local` (`NEXT_PUBLIC_FIREBASE_*`). The project is `catch-e803b`, which Bella Pizza also uses, so this site only touches three collections of its own:
+Config is read from `.env.local` (`NEXT_PUBLIC_FIREBASE_*`). The project is `catch-e803b`, which Bella Pizza also uses, so this site only touches collections of its own:
 
 | Collection | Document id | Fields |
 |---|---|---|
@@ -38,16 +41,26 @@ Config is read from `.env.local` (`NEXT_PUBLIC_FIREBASE_*`). The project is `cat
 | `recipes` | slug | `title`, `category` (a category slug), `intro`, `image`, `imageAlt`, `prepMinutes`, `cookMinutes`, `serves`, `ingredients` (strings), `steps` (`text`, optional `note`, `image`, `imageAlt`), `publishedAt` (ISO date) |
 | `recipeSubscribers` | auto | `email`, `source`, `createdAt` |
 
-Pages read `recipes` and `recipeCategories` on the server and cache the result for about a minute. If a read is refused, fails, or returns nothing, the page uses `src/content/seed.ts` instead, so the site never shows an error because of Firestore. A document without a title, ingredients or steps is skipped.
+Pages read `recipes` and `recipeCategories` on the server and cache the result for about a minute. Stored recipes show together with the starters in `src/content/seed.ts`; a stored recipe replaces the starter with the same slug. If a read is refused or fails, the page uses the starters alone, so the site never shows an error because of Firestore. Categories come from Firestore once any are stored, otherwise from the seed. A document without a title, ingredients or steps is skipped.
 
 ### Firestore rules
 
 Reads of these collections are refused until rules allow them. Add this inside `match /databases/{database}/documents { ... }` in the Firebase console (Firestore, Rules), next to the existing rules:
 
 ```
+function isRecipeAdmin() {
+  return request.auth != null
+    && request.auth.token.email == 'YOUR_GOOGLE_EMAIL'
+    && request.auth.token.email_verified == true;
+}
+match /recipeAdmin/{id} {
+  allow read: if isRecipeAdmin();
+  allow write: if false;
+}
 match /recipes/{slug} {
   allow read: if true;
-  allow write: if false;
+  allow create: if isRecipeAdmin();
+  allow update, delete: if false;
 }
 match /recipeCategories/{slug} {
   allow read: if true;
@@ -64,13 +77,27 @@ match /recipeSubscribers/{id} {
 }
 ```
 
-### Upload the seed
+Replace `YOUR_GOOGLE_EMAIL` with the admin's address, in lower case. Do not commit it: this repo is public.
+
+### Add recipes at `/admin`
+
+`/admin` is not linked from the site. To make it work, once:
+
+1. Publish the rules above.
+2. In Firebase, Authentication, Sign-in method: Google is enabled.
+3. In Firebase, Authentication, Settings, Authorized domains: the site's Vercel domain is listed.
+
+The page can only add recipes. The web address comes from the title, and a title already in use is refused. Edit or delete recipes in the Firebase console. The starter recipes are in the code, so they do not need uploading.
+
+### Upload the seed (optional)
+
+Only needed to edit the starter recipes or the categories in the console.
 
 The seed script writes from this machine without signing in, so the rules have to allow writes while it runs. While they do, anyone who knows the project id can write to these two collections, so keep the window short and let it close on its own:
 
-1. In the two `allow write: if false;` lines for `recipes` and `recipeCategories`, replace `false` with a date check that expires tomorrow, for example `request.time < timestamp.date(2026, 11, 22)`, and publish.
+1. In `recipes`, replace `allow create` and `allow update, delete` with one `allow write` line, and in `recipeCategories` change the `allow write` line. Give both a date check that expires tomorrow, for example `request.time < timestamp.date(2026, 11, 22)`, and publish.
 2. Run `npm run seed`.
-3. Change both lines back to `false` and publish. If you forget, the date check closes them anyway.
+3. Put the original rules back and publish. If you forget, the date check closes them anyway.
 
 Run the seed once. It replaces each document whole, so running it again overwrites any edits made in the console since.
 
