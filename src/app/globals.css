@@ -1,26 +1,665 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+/* Fonts come from next/font variables set on <html> in layout.tsx. */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-gabarito), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* Keep these in step with src/lib/palette.ts (a test checks it). */
+@theme {
+  --color-ink: #1e1512;
+  --color-paper: #ffffff;
+  --color-cream: #f6eee1;
+  --color-sun: #e9a23b;
+  --color-accent: #b23a25;
+  --color-rose: #f2b8a8;
+  --color-plum: #3b1d33;
+  --color-leaf: #c5d4a0;
+  --color-muted: #6e625a;
+  --color-line: #e6dccb;
+
+  /* One desktop breakpoint, shared by the utilities and the rules below. */
+  --breakpoint-lg: 56rem;
+}
+
+:root {
+  --gutter: clamp(1rem, 3vw, 3rem);
+  --header-h: 4.5rem;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* In the base layer so utilities such as `outline-none` can still override. */
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+
+  ::selection {
+    background: var(--color-accent);
+    color: #fff;
+  }
+
+  /* The text colour, so the ring shows on every section colour. */
+  :focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: 3px;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  /* Small tracked label used above headings and in metadata rows. */
+  .label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    line-height: 1.2;
+    text-transform: uppercase;
+  }
+
+  .display {
+    font-family: var(--font-display);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 0.95;
+  }
+
+  .pill {
+    align-items: center;
+    border-radius: 999px;
+    display: inline-flex;
+    font-size: 0.95rem;
+    font-weight: 600;
+    gap: 0.6rem;
+    line-height: 1;
+    padding: 0.9rem 1.5rem;
+    transition:
+      transform 0.25s var(--ease-out),
+      background-color 0.25s,
+      color 0.25s;
+  }
+
+  .pill:hover {
+    transform: translateY(-2px);
+  }
+
+  .pill svg {
+    transition: transform 0.25s var(--ease-out);
+  }
+
+  .pill:hover svg {
+    transform: translateX(4px);
+  }
+}
+
+/* ---------- Site header ----------
+ * Clear over the landing banner, then filled once the page scrolls. The fill
+ * is the morphing page colour where there is one (the landing page), so the
+ * header belongs to the same field of colour; elsewhere it is white.
+ */
+
+.site-header {
+  color: #fff;
+  transition: color 0.3s;
+}
+
+.site-header::before {
+  background-color: var(--page-bg, var(--color-paper));
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--page-ink, var(--color-ink)) 12%, transparent);
+  content: "";
+  inset: 0;
+  opacity: 0;
+  position: absolute;
+  transition: opacity 0.3s;
+  z-index: -1;
+}
+
+.site-header[data-solid="true"] {
+  color: var(--page-ink, var(--color-ink));
+  text-shadow: 0 0 var(--ink-blur, 0) currentColor;
+}
+
+.site-header[data-solid="true"]::before {
+  opacity: 1;
+}
+
+/* ---------- Page-load motion ---------- */
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+}
+
+@keyframes settle {
+  from {
+    transform: scale(1.09);
+  }
+}
+
+.rise {
+  animation: rise 0.9s var(--ease-out) both;
+  animation-delay: calc(var(--step, 0) * 110ms + 150ms);
+}
+
+.settle {
+  animation: settle 2.2s var(--ease-out) both;
+}
+
+/* ---------- Dip title: letters sag in the middle like the inside of a bowl ---------- */
+
+.dip-title {
+  font-family: var(--font-display);
+  /* --n is the character count of the longest line. Letters average a little
+     over half an em, so this keeps a typical line near 70% of the viewport and
+     leaves room for lines made of wide letters. `overflow-x: clip` is the last
+     resort: an extreme title is trimmed rather than scrolling the page. */
+  font-size: min(calc(128vw / var(--n)), 13rem);
+  overflow-x: clip;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 0.9;
+  padding-bottom: 0.24em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.dip-line {
+  display: block;
+  white-space: nowrap;
+}
+
+/* Each letter sits lower by --d (0 at the ends of a line, 1 in the middle). */
+.dip-char {
+  display: inline-block;
+  transform: translateY(calc(var(--d) * 0.2em));
+}
+
+.dip-space {
+  display: inline-block;
+  width: 0.26em;
+}
+
+/* ---------- Scroll colour morph (see ColorMorph.tsx) ---------- */
+
+/* A section shows its own colour until the morph takes over. */
+.morph-section {
+  background-color: var(--band);
+  color: var(--band-ink);
+}
+
+/* --page-bg, --page-ink and --ink-blur are set on <html> on every frame by
+   ColorMorph, so nothing here needs a transition. Where a blend crosses between
+   dark and light text, the ink turns faint and --ink-blur grows: the shadow is
+   the halo the text dissolves into. */
+.morph {
+  background-color: var(--page-bg, transparent);
+  color: var(--page-ink, inherit);
+  text-shadow: 0 0 var(--ink-blur, 0) currentColor;
+}
+
+/* The sign-up card keeps solid text whatever the page behind it is doing. */
+.mosaic-card {
+  text-shadow: none;
+}
+
+/* Morph running: one background behind every section, painted by the wrapper. */
+.morph[data-morph="on"] .morph-section {
+  background-color: transparent;
+  color: inherit;
+}
+
+/* ---------- Scroll reveal (armed by the Reveal component, only below the fold) ---------- */
+
+.line {
+  display: block;
+  overflow: hidden;
+  padding-block: 0.05em;
+}
+
+.line > span {
+  display: block;
+  transition: transform 1s var(--ease-out);
+}
+
+.line + .line > span {
+  transition-delay: 0.08s;
+}
+
+.fade {
+  transition:
+    opacity 0.8s 0.25s,
+    transform 0.8s 0.25s var(--ease-out);
+}
+
+[data-reveal="armed"] .line > span {
+  transform: translateY(110%);
+}
+
+[data-reveal="armed"] .fade {
+  opacity: 0;
+  transform: translateY(1rem);
+}
+
+/* ---------- Category panels: a different composition per category ----------
+ * Layout names match LAYOUTS in CategoryPanels.tsx. Plates are positioned
+ * against their panel and may cross into the panel below; the shared morphing
+ * background makes the crossing seamless. Text of a later panel (z 4) stays
+ * above a plate hanging into it (z 3).
+ */
+
+/* Plates hang off the sides of the page: clip them there, without hiding what hangs down. */
+.cat-section {
+  overflow-x: clip;
+}
+
+.cat-panel {
+  padding: 4.5rem var(--gutter) 5rem;
+  position: relative;
+}
+
+.cat-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+}
+
+.cat-text {
+  position: relative;
+  z-index: 4;
+}
+
+.cat-num {
+  font-size: 1.05rem;
+  font-weight: 500;
+  margin-bottom: 1rem;
+}
+
+.cat-title {
+  font-family: var(--font-display);
+  font-size: clamp(3.5rem, 17vw, 6.5rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 0.86;
+  text-transform: uppercase;
+}
+
+.cat-copy {
+  margin-top: 1.5rem;
+  max-width: 27rem;
+}
+
+/* ---- Plates ---- */
+
+.cat-plates {
+  height: 82vw;
+  position: relative;
+}
+
+/* The outer box places the plate and plays its entrance (vertical only). */
+.plate {
+  aspect-ratio: 1;
+  pointer-events: none;
+  position: absolute;
+  transition:
+    opacity 1.1s var(--ease-out),
+    transform 1.7s var(--ease-out);
+  z-index: 3;
+}
+
+.plate--a {
+  right: -10vw;
+  top: 0;
+  width: 78vw;
+}
+
+.plate--b {
+  bottom: -6vw;
+  left: -2vw;
+  transition-delay: 0.35s;
+  width: 40vw;
+}
+
+[data-reveal="armed"] .plate {
+  opacity: 0;
+  transform: translateY(5rem);
+}
+
+[data-reveal="armed"] .plate--b {
+  transform: translateY(-3rem);
+}
+
+/* Drifts with the scroll (PlateMotion). Carries the shadow, so the shadow does not turn. */
+.plate-move {
+  filter: drop-shadow(0 1.4rem 1.5rem rgb(0 0 0 / 0.26)) drop-shadow(0 0.3rem 0.4rem rgb(0 0 0 / 0.16));
+  height: 100%;
+  transform: translate3d(0, var(--py, 0px), 0);
+  width: 100%;
+  will-change: transform;
+}
+
+/* Turns with the scroll (PlateMotion). */
+.plate-spin {
+  height: 100%;
+  position: relative;
+  transform: rotate(var(--spin, 0deg));
+  width: 100%;
+}
+
+.plate-img {
+  display: block;
+  height: 100%;
+  width: 100%;
+}
+
+.plate-fallback {
+  border-radius: 50%;
+  inset: 0;
+  overflow: hidden;
+  position: absolute;
+}
+
+/* Two-plate layouts lead with the big plate on the left. */
+.cat--pair .plate--a,
+.cat--float .plate--a {
+  left: -10vw;
+  right: auto;
+}
+
+.cat--pair .plate--b,
+.cat--float .plate--b {
+  left: auto;
+  right: -2vw;
+}
+
+/* Stage: the title is split either side of the plate (stacked around it on phones). */
+.cat-text--stage {
+  text-align: center;
+}
+
+.cat-text--stage .cat-copy {
+  margin-inline: auto;
+}
+
+.stage-row {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+}
+
+.stage-row .cat-title {
+  position: relative;
+  z-index: 4;
+}
+
+/* In the flow between the two words, so none of the corner offsets above apply. */
+.stage-row .plate {
+  inset: auto;
+  margin: 0.75rem 0;
+  position: relative;
+  width: 72vw;
+}
+
+@media (min-width: 56rem) {
+  .cat-panel {
+    padding: 8rem var(--gutter);
+  }
+
+  .cat-inner {
+    display: block;
+    width: 100%;
+  }
+
+  .cat-plates {
+    height: auto;
+    position: static;
+  }
+
+  .cat-title {
+    font-size: clamp(4rem, 8.4vw, 9.5rem);
+  }
+
+  /* spill: text left, big plate right, hanging into the next panel */
+  .cat--spill {
+    align-items: center;
+    display: flex;
+    min-height: 100svh;
+  }
+
+  .cat--spill .cat-text {
+    max-width: 48vw;
+  }
+
+  .cat--spill .plate--a {
+    bottom: -10vw;
+    right: -6vw;
+    top: auto;
+    width: 48vw;
+  }
+
+  /* stage: the title either side of the plate. Room on top for the plate hanging in from above. */
+  .cat--stage {
+    padding-bottom: 9rem;
+    padding-top: 18vw;
+  }
+
+  .stage-row {
+    flex-direction: row;
+    justify-content: center;
+  }
+
+  .stage-row .cat-title {
+    font-size: 7.4vw;
+  }
+
+  .stage-row .plate {
+    margin: 0 2vw;
+    width: 28vw;
+  }
+
+  .cat-text--stage .cat-copy {
+    margin-top: 2.5rem;
+  }
+
+  /* pair: big bowl hanging off the left into the next panel, small bowl top right, text bottom right */
+  .cat--pair {
+    align-items: center;
+    display: flex;
+    min-height: 110svh;
+  }
+
+  .cat--pair .cat-text {
+    margin-left: 54vw;
+  }
+
+  .cat--pair .plate--a {
+    bottom: -12vw;
+    left: -8vw;
+    top: auto;
+    width: 46vw;
+  }
+
+  .cat--pair .plate--b {
+    bottom: auto;
+    left: 24vw;
+    right: auto;
+    top: 6rem;
+    width: 21vw;
+  }
+
+  /* tabletop: a giant title, with the plate set down on top of its last letters */
+  .cat--tabletop {
+    min-height: 100svh;
+    padding-bottom: 7rem;
+    padding-top: 16vw;
+  }
+
+  .cat--tabletop .cat-text {
+    z-index: 2;
+  }
+
+  .cat--tabletop .cat-title {
+    font-size: 16.5vw;
+    line-height: 0.82;
+  }
+
+  .cat--tabletop .cat-copy {
+    max-width: 30vw;
+  }
+
+  /* Overlaps only the last few vw of each title line (the lines end near 63vw). */
+  .cat--tabletop .plate--a {
+    bottom: auto;
+    right: 3.5vw;
+    top: 15vw;
+    width: 38vw;
+  }
+
+  /* float: two glasses on the left, text on the right */
+  .cat--float {
+    align-items: center;
+    display: flex;
+    min-height: 105svh;
+    padding-top: 14vw;
+  }
+
+  .cat--float .cat-text {
+    margin-left: 56vw;
+  }
+
+  .cat--float .plate--a {
+    left: 4vw;
+    top: 30%;
+    width: 36vw;
+  }
+
+  .cat--float .plate--b {
+    bottom: auto;
+    left: 33vw;
+    right: auto;
+    top: 16%;
+    width: 18vw;
+  }
+}
+
+/* ---------- Newsletter mosaic ---------- */
+
+.mosaic {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.mosaic > * {
+  border-radius: 10px;
+  min-height: 9rem;
+  overflow: hidden;
+  position: relative;
+}
+
+.mosaic-card {
+  grid-column: 1 / -1;
+  order: -1;
+}
+
+@media (min-width: 56rem) {
+  .mosaic {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(4, minmax(clamp(7.5rem, 10.5vw, 10rem), auto));
+  }
+
+  .mosaic > * {
+    min-height: 0;
+  }
+
+  .m-left {
+    grid-area: 1 / 1 / 4 / 2;
+  }
+
+  .m-top {
+    grid-area: 1 / 2 / 2 / 4;
+  }
+
+  .mosaic-card {
+    grid-area: 2 / 2 / 4 / 4;
+    order: 0;
+  }
+
+  .m-right-a {
+    grid-area: 1 / 4 / 3 / 5;
+  }
+
+  .m-right-b {
+    grid-area: 3 / 4 / 5 / 5;
+  }
+
+  .m-bottom-a {
+    grid-area: 4 / 1 / 5 / 3;
+  }
+
+  .m-bottom-b {
+    grid-area: 4 / 3 / 5 / 4;
+  }
+}
+
+/* ---------- Recipe page: photo and steps left, ingredients pinned right ---------- */
+
+.recipe-grid {
+  display: grid;
+  gap: 2.5rem;
+  grid-template-areas:
+    "hero"
+    "side"
+    "steps";
+}
+
+@media (min-width: 56rem) {
+  .recipe-grid {
+    column-gap: clamp(2rem, 4.5vw, 5rem);
+    grid-template-areas:
+      "hero side"
+      "steps side";
+    grid-template-columns: minmax(0, 2.25fr) minmax(0, 1fr);
+    row-gap: 0;
+  }
+
+  .recipe-ingredients {
+    max-height: calc(100svh - var(--header-h) - 2.5rem);
+    overflow-y: auto;
+    position: sticky;
+    scrollbar-width: thin;
+    top: calc(var(--header-h) + 1.25rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .rise,
+  .settle {
+    animation: none;
+  }
+
+  .plate {
+    transition: none;
+  }
+
+  .line > span,
+  .fade,
+  .morph,
+  .site-header,
+  .site-header::before,
+  .pill,
+  .pill svg {
+    transition: none;
+  }
 }
